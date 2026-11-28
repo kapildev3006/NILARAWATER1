@@ -19,10 +19,14 @@ const getAvailableOrders = async (req, res, next) => {
     // Delivery partners look for orders that are confirmed or preparing, and not yet assigned
     const filter = {
       status: { $in: ['confirmed', 'preparing', 'ready_for_pickup'] },
-      deliveryPartner: { $exists: false }
+      $or: [
+        { deliveryPartner: null },
+        { deliveryPartner: { $exists: false } }
+      ]
     };
     
     const orders = await Order.find(filter)
+      .populate('user', 'displayName phone')
       .sort({ createdAt: 1 }) // Oldest first
       .skip(skip)
       .limit(limit)
@@ -50,41 +54,28 @@ const acceptOrder = async (req, res, next) => {
   try {
     const orderId = req.params.id;
     const partnerId = req.auth.userId;
-    
-    // Find an order that isn't already assigned
-    const order = await Order.findOneAndUpdate(
-      { _id: orderId, deliveryPartner: { $exists: false }, status: { $in: ['confirmed', 'preparing', 'ready_for_pickup'] } },
-      { deliveryPartner: partnerId, status: 'out_for_delivery', outForDeliveryAt: new Date() },
-      { new: true }
-    );
-    
-    if (!order) {
-      const err = new Error('Order is no longer available or already claimed by another partner');
+    const io = req.app.get('io');
+
+    const result = await acceptNormalOrder(orderId, partnerId, io);
+    if (!result.success) {
+      const err = new Error(result.message || 'Order is no longer available or already claimed by another partner');
       err.statusCode = 409;
       err.code = 'NOT_AVAILABLE';
       throw err;
     }
 
-    const io = req.app.get('io');
     if (io) {
       io.to(`order_${orderId}`).emit('delivery_assigned', { partnerId });
-      io.to(`user_${order.user}`).emit('delivery_assigned', { partnerId, orderId });
-      io.to('admin_room').emit('order_status_updated', { orderId: order._id, status: 'out_for_delivery', partnerId });
-      // Notify all delivery partners that this order was claimed so popups dismiss
       io.to('delivery_room').emit('order_claimed', {
-        orderId: order._id.toString(),
+        orderId: orderId.toString(),
         claimedBy: partnerId
       });
     }
 
-    // Send push notification to customer
-    notifyCustomerOrderStatus(order, 'out_for_delivery').catch(err => {
-      console.error('[DeliveryController] Error pushing order status notification:', err.message);
-    });
-    
     res.status(200).json({
       success: true,
-      data: order,
+      data: result.data.order,
+      delivery: result.data.delivery,
       requestId: req.requestId
     });
   } catch (err) {

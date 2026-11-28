@@ -3,8 +3,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'active_delivery_screen.dart';
 import '../services/delivery_service.dart';
 
-class NewOrderScreen extends StatelessWidget {
+class NewOrderScreen extends StatefulWidget {
   const NewOrderScreen({super.key});
+
+  @override
+  State<NewOrderScreen> createState() => _NewOrderScreenState();
+}
+
+class _NewOrderScreenState extends State<NewOrderScreen> {
+  @override
+  void initState() {
+    super.initState();
+    DeliveryService().fetchAvailableOrders();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +53,13 @@ class NewOrderScreen extends StatelessWidget {
               itemCount: orders.length,
               itemBuilder: (context, index) {
                 final order = orders[index];
-                final address = order['deliveryAddress'] ?? {};
+                final address = order['deliveryAddressSnapshot'] ?? order['deliveryAddress'] ?? {};
+                final recipientName = address['recipientName'] ?? address['fullName'] ?? order['user']?['displayName'] ?? "Customer";
+                final line1 = address['addressLine1'] ?? address['streetAddress'] ?? '';
+                final city = address['city'] ?? '';
+                final totalRupees = order['totalPaise'] != null
+                    ? (order['totalPaise'] / 100).toStringAsFixed(0)
+                    : (order['totalAmount']?.toString() ?? '0');
                 return Container(
                   margin: const EdgeInsets.only(bottom: 20),
                   padding: const EdgeInsets.all(20),
@@ -54,11 +71,18 @@ class NewOrderScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Deliver to", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text("Deliver to", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
+                          if (order['orderNumber'] != null)
+                            Text("#${order['orderNumber']}", style: GoogleFonts.outfit(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
                       const SizedBox(height: 8),
-                      Text(address['fullName'] ?? "Customer", style: GoogleFonts.outfit(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text(recipientName, style: GoogleFonts.outfit(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
-                      Text("${address['streetAddress'] ?? ''}, ${address['city'] ?? ''}", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
+                      Text("$line1${line1.isNotEmpty && city.isNotEmpty ? ', ' : ''}$city", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
                       const SizedBox(height: 20),
                       Divider(color: Colors.grey.shade200),
                       const SizedBox(height: 20),
@@ -68,9 +92,9 @@ class NewOrderScreen extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("Amount to Collect", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
+                              Text("Order Total", style: GoogleFonts.outfit(color: Colors.black54, fontSize: 13)),
                               const SizedBox(height: 4),
-                              Text("\$${order['totalAmount']}", style: GoogleFonts.outfit(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+                              Text("₹$totalRupees", style: GoogleFonts.outfit(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
                             ],
                           ),
                           ElevatedButton(

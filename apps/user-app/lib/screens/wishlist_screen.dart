@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/wishlist_service.dart';
 import '../models/product_model.dart';
+import '../widgets/active_order_bar.dart';
 
 class WishlistScreen extends StatefulWidget {
   const WishlistScreen({super.key});
@@ -132,51 +133,60 @@ class _WishlistScreenState extends State<WishlistScreen> {
           );
         },
       ),
-      bottomNavigationBar: ValueListenableBuilder<List<ProductModel>>(
-        valueListenable: WishlistService().items,
-        builder: (context, items, child) {
-          if (items.isEmpty) return const SizedBox.shrink();
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 10,
-                  offset: Offset(0, -2),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: ElevatedButton(
-                onPressed: () {
-                  final currentItems = List<ProductModel>.from(items);
-                  for (var product in currentItems) {
-                    if (product.variants.isNotEmpty) {
-                      WishlistService().moveToCart(product, product.variants.first.id);
-                    }
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("All items moved to cart", style: GoogleFonts.outfit()),
-                      backgroundColor: Colors.green,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SafeArea(
+            top: false,
+            child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 8)),
+          ),
+          ValueListenableBuilder<List<ProductModel>>(
+            valueListenable: WishlistService().items,
+            builder: (context, items, child) {
+              if (items.isEmpty) return const SizedBox.shrink();
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 10,
+                      offset: Offset(0, -2),
                     ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF168BDB),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ],
                 ),
-                child: Text(
-                  "Move All to Cart",
-                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                child: SafeArea(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      final currentItems = List<ProductModel>.from(items);
+                      for (var product in currentItems) {
+                        if (product.variants.isNotEmpty) {
+                          WishlistService().moveToCart(product, product.variants.first.id);
+                        }
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("All items moved to cart", style: GoogleFonts.outfit()),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF168BDB),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(
+                      "Move All to Cart",
+                      style: GoogleFonts.outfit(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
       ),
     );
   }

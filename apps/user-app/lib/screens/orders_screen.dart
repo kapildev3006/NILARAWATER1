@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../services/order_service.dart';
 import '../services/bulk_order_service.dart';
+import '../widgets/active_order_bar.dart';
 import 'bulk_orders/track_order_screen.dart';
 import 'bulk_orders/token_payment_screen.dart';
 
@@ -31,6 +32,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       initialIndex: widget.initialTab,
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F5), // Light grey background
+        bottomNavigationBar: const SafeArea(
+          top: false,
+          child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+        ),
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
@@ -325,35 +330,42 @@ class _OrdersScreenState extends State<OrdersScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Order ID",
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Order ID",
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      orderId,
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: Colors.black87,
+                      const SizedBox(height: 2),
+                      Text(
+                        orderId,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      date,
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
+                      const SizedBox(height: 4),
+                      Text(
+                        date,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
@@ -569,12 +581,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       children: [
                         const Icon(Icons.request_quote_outlined, size: 18, color: Color(0xFF1D4ED8)),
                         const SizedBox(width: 8),
-                        Text(
-                          "Commercial Quotation Received",
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: const Color(0xFF1E40AF),
+                        Expanded(
+                          child: Text(
+                            "Commercial Quotation Received",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: const Color(0xFF1E40AF),
+                            ),
                           ),
                         ),
                       ],
@@ -982,27 +998,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      orderId,
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: Colors.black87,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        orderId,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      date,
-                      style: GoogleFonts.outfit(
-                        fontSize: 13,
-                        color: Colors.grey.shade500,
+                      const SizedBox(height: 4),
+                      Text(
+                        date,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          color: Colors.grey.shade500,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
@@ -1041,7 +1064,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           color: Colors.grey.shade50,
                           border: Border.all(color: Colors.grey.shade200),
                           image: DecorationImage(
-                            image: AssetImage(img),
+                            image: img.startsWith('http')
+                                ? NetworkImage(img)
+                                : AssetImage(img) as ImageProvider,
                             fit: BoxFit.contain,
                           ),
                         ),

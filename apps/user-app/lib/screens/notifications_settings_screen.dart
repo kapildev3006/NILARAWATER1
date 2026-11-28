@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/active_order_bar.dart';
 
 class NotificationsSettingsScreen extends StatefulWidget {
   const NotificationsSettingsScreen({super.key});
@@ -17,6 +18,10 @@ class _NotificationsSettingsScreenState extends State<NotificationsSettingsScree
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         title: Text(
           "Notifications",

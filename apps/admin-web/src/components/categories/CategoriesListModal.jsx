@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { X, Search, Filter, ArrowLeft, Pencil, Save } from "lucide-react";
 import ProductDetail from "@/components/products/ProductDetail";
 
-export default function CategoriesListModal({ isOpen, onClose, filter, onRowClick, onSubcategoryClick }) {
+export default function CategoriesListModal({ isOpen, onClose, filter, categories = [], products = [], onRowClick, onSubcategoryClick }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isEditingProduct, setIsEditingProduct] = useState(false);
@@ -36,16 +36,23 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
   if (!isOpen) return null;
 
   // Filter based on KPI
-  let filtered = [];
+  let filtered = [...categories];
   let isSubcategoryView = filter === "subcategories";
   let isProductView = filter === "products";
   
   let subcategoriesData = [];
   if (isSubcategoryView) {
-    [].forEach(c => {
-      if (c.subcategoriesList) {
-        c.subcategoriesList.forEach(sub => {
-          subcategoriesData.push({ ...sub, parentCategory: c.name, parentIcon: c.image });
+    categories.forEach(c => {
+      if (Array.isArray(c.subcategories)) {
+        c.subcategories.forEach(sub => {
+          const name = typeof sub === 'string' ? sub : sub.name;
+          subcategoriesData.push({
+            name,
+            products: c.products || 0,
+            status: c.status,
+            parentCategory: c.name,
+            parentIcon: c.image
+          });
         });
       }
     });
@@ -53,18 +60,19 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
 
   let productsDataToShow = [];
   if (isProductView) {
-    productsDataToShow = [];
+    productsDataToShow = products;
   }
 
   if (!isSubcategoryView && !isProductView) {
     if (filter === "active") filtered = filtered.filter(c => c.status === "Active");
     if (filter === "inactive") filtered = filtered.filter(c => c.status === "Inactive");
     if (filter === "lowstock") filtered = filtered.filter(c => c.status === "Low Stock");
+    if (filter === "empty") filtered = filtered.filter(c => (c.products || 0) === 0);
     if (filter === "value") {
       // Sort by value (remove commas and parse as int)
       filtered = [...filtered].sort((a, b) => {
-        const valA = parseInt(a.value.replace(/,/g, ''), 10);
-        const valB = parseInt(b.value.replace(/,/g, ''), 10);
+        const valA = Number(a.inventory ?? parseInt(String(a.value || '0').replace(/,/g, ''), 10)) || 0;
+        const valB = Number(b.inventory ?? parseInt(String(b.value || '0').replace(/,/g, ''), 10)) || 0;
         return valB - valA; // Descending
       });
     }
@@ -144,8 +152,12 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
                 onClick={() => setSelectedProduct(prod)}
                 className="cursor-pointer bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:shadow-md hover:border-purple-100 transition-all group"
               >
-                <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-2xl flex-shrink-0 group-hover:scale-110 transition-transform">
-                  {prod.image}
+                <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden group-hover:scale-110 transition-transform">
+                  {prod.image?.startsWith("http") || prod.image?.startsWith("/") ? (
+                    <img src={prod.image} alt={prod.name} className="w-full h-full object-cover" />
+                  ) : (
+                    prod.image || "📦"
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-bold text-slate-800 truncate">{prod.name}</h4>
@@ -185,15 +197,19 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
                 key={idx}
                 onClick={() => {
                   if (onSubcategoryClick) {
-                    const parentCat = [].find(cat => cat.name === sub.parentCategory);
-                    onSubcategoryClick(parentCat, sub);
+                    const parentCat = categories.find(cat => cat.name === sub.parentCategory);
+                    onSubcategoryClick(parentCat, sub.name);
                     onClose();
                   }
                 }}
                 className="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:shadow-md hover:border-orange-100 transition-all cursor-pointer group"
               >
-                <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-2xl flex-shrink-0 group-hover:scale-110 transition-transform">
-                  {sub.parentIcon}
+                <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden group-hover:scale-110 transition-transform">
+                  {sub.parentIcon?.startsWith("http") || sub.parentIcon?.startsWith("/") ? (
+                    <img src={sub.parentIcon} alt={sub.parentCategory} className="w-full h-full object-cover" />
+                  ) : (
+                    sub.parentIcon || "📦"
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-bold text-slate-800 truncate">{sub.name}</h4>
@@ -234,8 +250,12 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
                 }}
                 className="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:shadow-md hover:border-teal-100 transition-all cursor-pointer group"
               >
-                <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-2xl flex-shrink-0 group-hover:scale-110 transition-transform">
-                  {c.image}
+                <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden group-hover:scale-110 transition-transform">
+                  {c.image?.startsWith("http") || c.image?.startsWith("/") ? (
+                    <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
+                  ) : (
+                    c.image || "📦"
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-bold text-slate-800 truncate">{c.name}</h4>
@@ -243,7 +263,9 @@ export default function CategoriesListModal({ isOpen, onClose, filter, onRowClic
                 </div>
                 <div className="text-right hidden sm:block">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subcategories</p>
-                  <p className="text-sm font-bold text-slate-800 mt-0.5">{c.subcategories}</p>
+                  <p className="text-sm font-bold text-slate-800 mt-0.5">
+                    {Array.isArray(c.subcategories) ? c.subcategories.length : (c.subcategories || 0)}
+                  </p>
                 </div>
                 <div className="text-right hidden sm:block">
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Products</p>

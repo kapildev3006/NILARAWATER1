@@ -8,7 +8,7 @@ class MarketingService {
   factory MarketingService() => _instance;
   MarketingService._internal();
 
-  static String get baseUrl => SettingsService.activeBaseUrl;
+  static String get baseUrl => SettingsService.baseUrl;
 
   Future<List<dynamic>> fetchActiveCoupons() async {
     try {

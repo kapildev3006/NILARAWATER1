@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/user_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/settings_service.dart';
+import '../widgets/active_order_bar.dart';
 import 'login_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'help_support_screen.dart';
@@ -21,6 +22,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         title: Text(
           "Settings & Support",

@@ -144,7 +144,7 @@ class SubscriptionService {
   static final SubscriptionService _instance = SubscriptionService._internal();
   factory SubscriptionService() => _instance;
 
-  String get baseUrl => '${SettingsService.activeBaseUrl}/subscriptions';
+  String get baseUrl => '${SettingsService.baseUrl}/subscriptions';
   
   // ValueNotifier for UI reactivity in Profile Screen
   final ValueNotifier<Subscription?> activeSubscription = ValueNotifier(null);

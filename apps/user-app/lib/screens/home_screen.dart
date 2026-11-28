@@ -798,7 +798,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       case 3: category = "Grocery"; break;
     }
     
-    products = _allProducts.where((p) => p.categoryName == category || (p.categoryName != null && p.categoryName!.contains(category))).take(4).toList();
+    products = _allProducts.where((p) => p.matchesCategory(category)).take(4).toList();
     
     if (products.isEmpty) return const SizedBox.shrink();
 
@@ -905,7 +905,7 @@ description: item.description ?? '',
   // Water Section
   Widget _buildNilaraWaterSection({String title = "Nilara Pure Water Range"}) {
     if (_isLoadingProducts) return const SizedBox.shrink();
-    final waterProducts = _allProducts.where((p) => p.categoryName == 'Water').take(4).toList();
+    final waterProducts = _allProducts.where((p) => p.matchesCategory('Water')).take(4).toList();
     if (waterProducts.isEmpty) return const SizedBox.shrink();
     return Container(
       color: const Color(0xFFF0F8FF),
@@ -972,7 +972,7 @@ description: item.description ?? '',
   // Oils Section
   Widget _buildOilsSection() {
     if (_isLoadingProducts) return const SizedBox.shrink();
-    final oilsProducts = _allProducts.where((p) => p.categoryName == 'Oil' || (p.categoryName != null && p.categoryName!.contains('Oil'))).take(4).toList();
+    final oilsProducts = _allProducts.where((p) => p.matchesCategory('Oil')).take(4).toList();
     if (oilsProducts.isEmpty) return const SizedBox.shrink();
     return Container(
       color: Colors.white,
@@ -1033,7 +1033,7 @@ description: item.description ?? '',
   // Cold Drinks Section
   Widget _buildColdDrinksSection() {
     if (_isLoadingProducts) return const SizedBox.shrink();
-    final drinkProducts = _allProducts.where((p) => p.categoryName == 'Dairy' || p.categoryName == 'Drinks' || (p.categoryName != null && p.categoryName!.contains('Drink'))).take(4).toList();
+    final drinkProducts = _allProducts.where((p) => p.matchesCategory('Dairy') || p.matchesCategory('Drink')).take(4).toList();
     if (drinkProducts.isEmpty) return const SizedBox.shrink();
     return Container(
       color: const Color(0xFFF3F7FF),
@@ -1103,7 +1103,7 @@ description: item.description ?? '',
   // Grocery Section
   Widget _buildGrocerySection() {
     if (_isLoadingProducts) return const SizedBox.shrink();
-    final groceryProducts = _allProducts.where((p) => p.categoryName?.toLowerCase() == 'grocery').take(4).toList();
+    final groceryProducts = _allProducts.where((p) => p.matchesCategory('Grocery')).take(4).toList();
     if (groceryProducts.isEmpty) return const SizedBox.shrink();
 
     return Container(

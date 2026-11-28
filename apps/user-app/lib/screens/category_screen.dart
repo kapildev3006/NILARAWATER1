@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/floating_bottom_dock.dart';
 import '../widgets/product_card.dart';
 import 'main_navigation_screen.dart';
 import '../models/product_model.dart';
@@ -9,7 +10,13 @@ import 'search_screen.dart';
 class CategoryScreen extends StatefulWidget {
   final String? initialSearchQuery;
   final int initialCategoryIndex;
-  const CategoryScreen({Key? key, this.initialSearchQuery, this.initialCategoryIndex = 0}) : super(key: key);
+  final bool showBottomCartBar;
+  const CategoryScreen({
+    Key? key,
+    this.initialSearchQuery,
+    this.initialCategoryIndex = 0,
+    this.showBottomCartBar = true,
+  }) : super(key: key);
 
   @override
   State<CategoryScreen> createState() => _CategoryScreenState();
@@ -119,17 +126,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final currentCat = categories[_selectedCategoryIndex];
-    var catProducts = _allProducts.where((p) => 
-      p.categoryName?.toLowerCase() == currentCat["name"].toString().toLowerCase()
-    ).toList();
+    final currentCatName = currentCat["name"].toString();
+    var catProducts = _allProducts.where((p) => p.matchesCategory(currentCatName)).toList();
 
     if (_searchQuery != null && _searchQuery!.isNotEmpty) {
-      String normalizedQuery = _searchQuery!.replaceAll(' ', '').toLowerCase();
-      List<String> terms = normalizedQuery.split('|');
-      catProducts = catProducts.where((p) {
-        String pName = p.name.replaceAll(' ', '').toLowerCase();
-        return terms.any((term) => pName.contains(term));
-      }).toList();
+      catProducts = catProducts.where((p) => p.matchesFilter(_searchQuery!)).toList();
     }
 
     return Scaffold(
@@ -170,9 +171,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
           ),
         ],
       ),
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: Stack(
         children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           // Left Sidebar
           Container(
             width: 85,
@@ -371,6 +374,18 @@ class _CategoryScreenState extends State<CategoryScreen> {
               ],
             ),
           ),
+        ],
+      ),
+          if (widget.showBottomCartBar)
+            const Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: FloatingBottomDock(),
+              ),
+            ),
         ],
       ),
     );

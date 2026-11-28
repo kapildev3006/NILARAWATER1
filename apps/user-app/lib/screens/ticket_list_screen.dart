@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
-import '../utils/constants.dart';
 import '../services/settings_service.dart';
+import '../widgets/active_order_bar.dart';
 import '../widgets/create_ticket_dialog.dart';
 import 'chat_screen.dart';
 
@@ -33,9 +33,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
     }
     final token = await user.getIdToken();
 
-    final baseUrl = SettingsService.activeBaseUrl.isNotEmpty
-        ? SettingsService.activeBaseUrl
-        : '${Constants.baseUrl}/api/v1';
+    final baseUrl = SettingsService.baseUrl;
 
     try {
       final response = await http.get(
@@ -64,10 +62,7 @@ class _TicketListScreenState extends State<TicketListScreen> {
   }
 
   void _showCreateTicketDialog() {
-    showCreateTicketDialog(
-      context,
-      onTicketCreated: _fetchTickets,
-    );
+    showCreateTicketDialog(context, onTicketCreated: _fetchTickets);
   }
 
   String _formatTicketDate(dynamic dateString) {
@@ -75,7 +70,20 @@ class _TicketListScreenState extends State<TicketListScreen> {
     final dt = DateTime.tryParse(dateString.toString())?.toLocal();
     if (dt == null) return '';
 
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final hour = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
     final period = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
@@ -85,8 +93,16 @@ class _TicketListScreenState extends State<TicketListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final openTickets = _tickets.where((t) => (t['status'] ?? 'open') == 'open').toList();
-    final closedTickets = _tickets.where((t) => (t['status'] ?? '') == 'closed' || (t['status'] ?? '') == 'history').toList();
+    final openTickets = _tickets
+        .where((t) => (t['status'] ?? 'open') == 'open')
+        .toList();
+    final closedTickets = _tickets
+        .where(
+          (t) =>
+              (t['status'] ?? '') == 'closed' ||
+              (t['status'] ?? '') == 'history',
+        )
+        .toList();
 
     Widget buildEmptyState(String title, String subtitle) {
       return Center(
@@ -144,7 +160,11 @@ class _TicketListScreenState extends State<TicketListScreen> {
                 ),
                 child: ElevatedButton.icon(
                   onPressed: _showCreateTicketDialog,
-                  icon: const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                   label: Text(
                     "Create Ticket",
                     style: GoogleFonts.outfit(
@@ -156,8 +176,13 @@ class _TicketListScreenState extends State<TicketListScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
@@ -167,7 +192,11 @@ class _TicketListScreenState extends State<TicketListScreen> {
       );
     }
 
-    Widget buildTicketList(List<dynamic> list, String emptyTitle, String emptySubtitle) {
+    Widget buildTicketList(
+      List<dynamic> list,
+      String emptyTitle,
+      String emptySubtitle,
+    ) {
       if (list.isEmpty) {
         return buildEmptyState(emptyTitle, emptySubtitle);
       }
@@ -183,7 +212,9 @@ class _TicketListScreenState extends State<TicketListScreen> {
             final ticket = list[index];
             final isOpen = (ticket['status'] ?? 'open') == 'open';
             final subject = ticket['subject'] ?? 'No Subject';
-            final lastMessage = ticket['lastMessage'] != null ? ticket['lastMessage']['text'] : null;
+            final lastMessage = ticket['lastMessage'] != null
+                ? ticket['lastMessage']['text']
+                : null;
             final createdAt = ticket['createdAt'];
 
             return Container(
@@ -238,7 +269,10 @@ class _TicketListScreenState extends State<TicketListScreen> {
                             ),
                             const SizedBox(width: 10),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: isOpen
                                     ? const Color(0xFFECFDF5)
@@ -280,7 +314,8 @@ class _TicketListScreenState extends State<TicketListScreen> {
                           ],
                         ),
 
-                        if (lastMessage != null && lastMessage.toString().trim().isNotEmpty) ...[
+                        if (lastMessage != null &&
+                            lastMessage.toString().trim().isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
                             lastMessage.toString(),
@@ -304,7 +339,11 @@ class _TicketListScreenState extends State<TicketListScreen> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.access_time_rounded, size: 14, color: Colors.grey.shade400),
+                                Icon(
+                                  Icons.access_time_rounded,
+                                  size: 14,
+                                  color: Colors.grey.shade400,
+                                ),
                                 const SizedBox(width: 5),
                                 Text(
                                   _formatTicketDate(createdAt),
@@ -350,10 +389,17 @@ class _TicketListScreenState extends State<TicketListScreen> {
       length: 2,
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
+        bottomNavigationBar: const SafeArea(
+          top: false,
+          child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+        ),
         appBar: AppBar(
           title: Text(
             "My Support Tickets",
-            style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold),
+            style: GoogleFonts.outfit(
+              color: Colors.black87,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -363,8 +409,14 @@ class _TicketListScreenState extends State<TicketListScreen> {
             indicatorWeight: 3,
             labelColor: const Color(0xFF168BDB),
             unselectedLabelColor: Colors.grey.shade600,
-            labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14),
-            unselectedLabelStyle: GoogleFonts.outfit(fontWeight: FontWeight.normal, fontSize: 14),
+            labelStyle: GoogleFonts.outfit(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+            unselectedLabelStyle: GoogleFonts.outfit(
+              fontWeight: FontWeight.normal,
+              fontSize: 14,
+            ),
             tabs: [
               Tab(
                 child: Row(
@@ -374,9 +426,14 @@ class _TicketListScreenState extends State<TicketListScreen> {
                     if (openTickets.isNotEmpty) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF168BDB).withValues(alpha: 0.15),
+                          color: const Color(
+                            0xFF168BDB,
+                          ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -397,7 +454,9 @@ class _TicketListScreenState extends State<TicketListScreen> {
           ),
         ),
         body: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF168BDB)))
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFF168BDB)),
+              )
             : TabBarView(
                 children: [
                   buildTicketList(

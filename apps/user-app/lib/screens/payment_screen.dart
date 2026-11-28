@@ -24,6 +24,7 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   int _selectedMethod = 0; // 0=GPay, 1=PhonePe, 2=Paytm, 3=Card, 4=COD
+  bool _isPlacingOrder = false;
 
   @override
   Widget build(BuildContext context) {
@@ -272,55 +273,74 @@ class _PaymentScreenState extends State<PaymentScreen> {
           width: double.infinity,
           height: 56,
           child: ElevatedButton(
-            onPressed: () async {
-              // Call API to create order
-              String payMethod = _selectedMethod == 4 ? 'cod' : 'online';
+            onPressed: _isPlacingOrder
+                ? null
+                : () async {
+                    setState(() => _isPlacingOrder = true);
+                    try {
+                      // Call API to create order
+                      String payMethod = _selectedMethod == 4 ? 'cod' : 'online';
 
-              final success = await OrderService().checkout(
-                items: CartService().items.value,
-                deliveryAddressId: widget.deliveryAddressId,
-                paymentMethod: payMethod,
-                deliveryTimePref: widget.deliveryTimePref,
-              );
+                      final success = await OrderService().checkout(
+                        items: CartService().items.value,
+                        deliveryAddressId: widget.deliveryAddressId,
+                        paymentMethod: payMethod,
+                        deliveryTimePref: widget.deliveryTimePref,
+                      );
 
-              if (success) {
-                if (_selectedMethod == 5) {
-                  // Deduct from wallet if online and via wallet
-                  WalletService().deductFunds(widget.totalAmount, "Order Payment");
-                }
-                CartService().clear();
-                
-                if (mounted) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const PaymentSuccessScreen(),
-                    ),
-                  );
-                }
-              } else {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Failed to place order. Please try again.")),
-                  );
-                }
-              }
-            },
+                      if (success) {
+                        if (_selectedMethod == 5) {
+                          // Deduct from wallet if online and via wallet
+                          WalletService().deductFunds(widget.totalAmount, "Order Payment");
+                        }
+                        CartService().clear();
+
+                        if (mounted) {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PaymentSuccessScreen(),
+                            ),
+                          );
+                        }
+                      } else {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Failed to place order. Please try again.")),
+                          );
+                        }
+                      }
+                    } finally {
+                      if (mounted) {
+                        setState(() => _isPlacingOrder = false);
+                      }
+                    }
+                  },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6FB353),
+              disabledBackgroundColor: const Color(0xFF6FB353).withValues(alpha: 0.6),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
               elevation: 0,
             ),
-            child: Text(
-              "PAY ₹${widget.totalAmount.toStringAsFixed(0)}",
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
+            child: _isPlacingOrder
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    "PAY ₹${widget.totalAmount.toStringAsFixed(0)}",
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
           ),
         ),
       ),

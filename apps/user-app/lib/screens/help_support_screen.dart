@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/settings_service.dart';
+import '../widgets/active_order_bar.dart';
 import '../widgets/create_ticket_dialog.dart';
 import 'ticket_list_screen.dart';
 
@@ -23,6 +24,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         title: Text(
           "Help & Support",

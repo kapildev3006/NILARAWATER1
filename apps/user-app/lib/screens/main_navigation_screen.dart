@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../services/cart_service.dart';
+import '../widgets/floating_bottom_dock.dart';
 import 'home_screen.dart';
 import 'subscriptions_screen.dart';
 import 'category_screen.dart';
-import 'cart_screen.dart';
 import 'profile_screen.dart';
 import 'nilara_hub_screen.dart';
 import '../services/settings_service.dart' as import_settings;
@@ -28,7 +27,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final List<Widget> _screens = [
     const HomeScreen(),
     const SubscriptionsScreen(),
-    const CategoryScreen(),
+    const CategoryScreen(showBottomCartBar: false),
     const ProfileScreen(),
     const NilaraHubScreen(),
   ];
@@ -51,18 +50,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_bottomNavIndex == 2)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      SizedBox(
-                        width: MediaQuery.of(context).size.width * 0.40,
-                        child: _buildCategoryCartPill(),
-                      ),
-                    ],
-                  )
-                else
-                  _buildCartBanner(),
+                const FloatingBottomDock(),
                 const SizedBox(height: 12),
                 _buildCustomBottomNav(),
               ],
@@ -70,183 +58,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCartBanner() {
-    return ValueListenableBuilder<Map<String, CartItem>>(
-      valueListenable: CartService().items,
-      builder: (context, cartItems, child) {
-        if (cartItems.isEmpty) return const SizedBox.shrink();
-
-        final totalItems = CartService().getTotalItems();
-        final firstItemImage = cartItems.values.first.imagePath;
-
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFF00875A), // Premium Nilara green
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: firstItemImage.startsWith('http')
-                      ? Image.network(firstItemImage, fit: BoxFit.cover)
-                      : Image.asset(
-                          firstItemImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (c, e, s) => const Icon(Icons.water_drop, color: Color(0xFF0288D1)),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "$totalItems ${totalItems > 1 ? 'items' : 'item'} in cart",
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const CartScreen()),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        "View Cart",
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF00875A),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.arrow_forward_ios,
-                        color: Color(0xFF00875A),
-                        size: 12,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCategoryCartPill() {
-    return ValueListenableBuilder<Map<String, CartItem>>(
-      valueListenable: CartService().items,
-      builder: (context, cartItems, child) {
-        if (cartItems.isEmpty) return const SizedBox.shrink();
-
-        final totalItems = CartService().getTotalItems();
-        final images = cartItems.values.take(3).map((e) => e.imagePath).toList();
-
-        return GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const CartScreen()),
-            );
-          },
-          child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00875A),
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(
-                  width: images.length * 16.0 + 12,
-                  child: Stack(
-                    children: List.generate(images.length, (index) {
-                      return Positioned(
-                        left: index * 16.0,
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: ClipOval(
-                            child: images[index].startsWith('http')
-                                ? Image.network(images[index], fit: BoxFit.cover)
-                                : Image.asset(images[index], fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.water_drop, size: 14)),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      "$totalItems items",
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 10),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 

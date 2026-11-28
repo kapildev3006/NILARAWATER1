@@ -223,13 +223,29 @@ export default function CategoriesTable({ categories = [], onRowClick, onEditCli
                         <span className="text-sm font-bold text-teal-700">{c.subcategories}</span>
                       )}
                     </div>
-                    <button onClick={e => e.stopPropagation()} className="text-[10px] font-bold text-teal-500 hover:text-teal-600">View</button>
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        if (onRowClick) onRowClick(c, "subcategories");
+                      }}
+                      className="text-[10px] font-bold text-teal-500 hover:text-teal-600"
+                    >
+                      View
+                    </button>
                   </div>
                 </td>
                 <td className="py-4 px-4 text-center">
                   <div className="flex flex-col items-center justify-center">
                     <span className="text-sm font-bold text-teal-700">{c.products}</span>
-                    <button onClick={e => e.stopPropagation()} className="text-[10px] font-bold text-teal-500 hover:text-teal-600">View</button>
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        if (onRowClick) onRowClick(c, "products");
+                      }}
+                      className="text-[10px] font-bold text-teal-500 hover:text-teal-600"
+                    >
+                      View
+                    </button>
                   </div>
                 </td>
                 <td className="py-4 px-4">

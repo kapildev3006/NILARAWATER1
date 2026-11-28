@@ -17,7 +17,8 @@ const checkoutSchema = z.object({
     message: 'Invalid deliveryAddressId format'
   }),
   paymentMethod: z.enum(['cod', 'online']),
-  customerNotes: z.string().trim().max(500).optional()
+  customerNotes: z.string().trim().max(500).optional(),
+  deliveryTimePref: z.string().trim().max(100).optional()
 }).strict();
 
 const updateOrderStatusSchema = z.object({

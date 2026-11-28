@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/active_order_bar.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -8,6 +9,10 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         title: Text(
           "About Nilara",

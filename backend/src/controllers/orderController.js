@@ -5,6 +5,7 @@ const Product = require('../models/Product');
 const Address = require('../models/Address');
 const { recordAudit } = require('../models/AuditLog');
 const { notifyCustomerOrderPlaced } = require('../services/notificationService');
+const { resolveAuthUserId } = require('../utils/resolveAuthUser');
 
 const generateOrderNumber = () => {
   const date = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14); // YYYYMMDDHHMMSS
@@ -18,7 +19,13 @@ const checkout = async (req, res, next) => {
 
   try {
     const { items, deliveryAddressId, paymentMethod, customerNotes, deliveryTimePref } = req.body;
-    const userId = req.auth.userId;
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      const err = new Error('User authentication required');
+      err.statusCode = 401;
+      err.code = 'UNAUTHORIZED';
+      throw err;
+    }
 
     // 1. Verify address ownership
     const address = await Address.findOne({ _id: deliveryAddressId, user: userId }).session(session);
@@ -46,21 +53,34 @@ const checkout = async (req, res, next) => {
 
     // 2. Validate items, pricing, and deduct stock atomically
     for (const item of items) {
-      // Find the product and specifically the variant, ensuring enough stock exists
-      const product = await Product.findOneAndUpdate(
+      // Match variant._id whether stored as ObjectId or String (from legacy/migrated docs)
+      const productObjectId = new mongoose.Types.ObjectId(item.productId);
+      const variantIdCandidates = mongoose.Types.ObjectId.isValid(item.variantId)
+        ? [new mongoose.Types.ObjectId(item.variantId), item.variantId.toString()]
+        : [item.variantId.toString()];
+
+      const product = await Product.collection.findOneAndUpdate(
         {
-          _id: item.productId,
+          _id: productObjectId,
           isActive: true,
-          'variants._id': item.variantId,
-          'variants.stockQuantity': { $gte: item.quantity }
+          variants: {
+            $elemMatch: {
+              _id: { $in: variantIdCandidates },
+              stockQuantity: { $gte: item.quantity }
+            }
+          }
         },
         {
           $inc: { 'variants.$.stockQuantity': -item.quantity }
         },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
 
-      if (!product) {
+      const variant = product?.variants?.find(
+        (v) => v._id?.toString() === item.variantId.toString()
+      );
+
+      if (!product || !variant) {
         // Rollback explicitly just in case, though session.abortTransaction() handles it
         const err = new Error(`Item ${item.productId} (Variant: ${item.variantId}) is out of stock or inactive`);
         err.statusCode = 409;
@@ -68,17 +88,18 @@ const checkout = async (req, res, next) => {
         throw err;
       }
 
-      const variant = product.variants.id(item.variantId);
       const unitPricePaise = variant.discountPricePaise || variant.pricePaise;
       const totalPricePaise = unitPricePaise * item.quantity;
+      const variantLabel = variant.name ||
+        (variant.weightOrVolume && variant.unit ? `${variant.weightOrVolume} ${variant.unit}` : variant.sku || '');
 
       subtotalPaise += totalPricePaise;
 
       orderItems.push({
         productId: product._id,
         variantId: variant._id,
-        name: `${product.name} - ${variant.name}`,
-        imageUrl: product.images[0] || '',
+        name: variantLabel ? `${product.name} - ${variantLabel}` : product.name,
+        imageUrl: (product.images && product.images[0]) || 'assets/images/1L.png',
         quantity: item.quantity,
         unitPricePaise,
         totalPricePaise
@@ -125,14 +146,17 @@ const checkout = async (req, res, next) => {
 
     const createdOrder = order[0];
 
-    // Notify admin room for live monitoring
-    req.app.get('io').to('admin_room').emit('new_order', createdOrder);
+    const io = req.app.get('io');
+    if (io) {
+      // Notify admin room for live monitoring
+      io.to('admin_room').emit('new_order', createdOrder);
 
-    // Automatically initiate single-rider dispatch with 30s timeout lock
-    const { startNormalOrderDispatch } = require('../services/dispatchService');
-    startNormalOrderDispatch(createdOrder._id, req.app.get('io')).catch(err => {
-      console.error('Error starting normal order dispatch:', err);
-    });
+      // Automatically initiate single-rider dispatch with 30s timeout lock
+      const { startNormalOrderDispatch } = require('../services/dispatchService');
+      startNormalOrderDispatch(createdOrder._id, io).catch(err => {
+        console.error('Error starting normal order dispatch:', err);
+      });
+    }
 
     // Notify customer via FCM push notification
     notifyCustomerOrderPlaced(createdOrder).catch(err => {
@@ -159,6 +183,7 @@ const getMyOrders = async (req, res, next) => {
     const skip = (page - 1) * limit;
     
     const orders = await Order.find({ user: req.auth.userId })
+      .populate('deliveryPartner', 'displayName phone photoUrl deliveryDetails.vehicleType deliveryDetails.vehicleNumber')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -184,7 +209,9 @@ const getMyOrders = async (req, res, next) => {
 
 const getOrderById = async (req, res, next) => {
   try {
-    const order = await Order.findOne({ _id: req.params.id, user: req.auth.userId }).lean();
+    const order = await Order.findOne({ _id: req.params.id, user: req.auth.userId })
+      .populate('deliveryPartner', 'displayName phone photoUrl deliveryDetails.vehicleType deliveryDetails.vehicleNumber')
+      .lean();
     if (!order) {
       const err = new Error('Order not found');
       err.statusCode = 404;

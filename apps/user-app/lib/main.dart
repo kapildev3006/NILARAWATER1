@@ -10,6 +10,7 @@ import 'screens/policies/return_refund_policy_screen.dart';
 import 'screens/policies/family_policy_screen.dart';
 import 'services/cart_service.dart';
 import 'services/fcm_service.dart';
+import 'services/order_service.dart';
 import 'utils/env_config.dart';
 
 @pragma('vm:entry-point')
@@ -119,8 +120,9 @@ void main() async {
       }
     });
 
-    // Load cart data from local storage
+    // Load cart and initialize live order tracking
     await CartService().loadCart();
+    OrderService();
   } catch (e) {
     debugPrint("Init failed: $e");
   }

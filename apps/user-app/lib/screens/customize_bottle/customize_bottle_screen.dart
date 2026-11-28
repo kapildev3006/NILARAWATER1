@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/active_order_bar.dart';
 import 'choose_bottle_type_screen.dart';
 
 class CustomizeBottleScreen extends StatefulWidget {
@@ -36,6 +37,10 @@ class _CustomizeBottleScreenState extends State<CustomizeBottleScreen> with Sing
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAFBFF),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

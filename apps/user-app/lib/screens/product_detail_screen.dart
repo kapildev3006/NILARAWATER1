@@ -6,6 +6,7 @@ import '../utils/constants.dart';
 import '../services/cart_service.dart';
 import 'cart_screen.dart';
 import '../widgets/product_card.dart';
+import '../widgets/floating_bottom_dock.dart';
 import '../services/wishlist_service.dart';
 import '../models/product_model.dart';
 
@@ -513,8 +514,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
               ),
 
-              if (cartItems.isNotEmpty)
-                _buildFloatingCartBanner(cartItems, context),
+              const FloatingBottomDock(
+                margin: EdgeInsets.only(left: 16, right: 16, bottom: 12, top: 8),
+              ),
 
               // Bottom Bar: Add to Cart & Buy
               SafeArea(
@@ -777,101 +779,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
             ),
           ]
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFloatingCartBanner(Map<String, CartItem> cartItems, BuildContext context) {
-    if (cartItems.isEmpty) return const SizedBox.shrink();
-
-    final totalItems = CartService().getTotalItems();
-    final firstItemImage = cartItems.values.first.imagePath;
-
-    return Container(
-      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 12, top: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF00875A), // Premium Nilara green
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: firstItemImage.startsWith('http')
-                  ? Image.network(firstItemImage, fit: BoxFit.cover)
-                  : Image.asset(
-                      firstItemImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (c, e, s) => const Icon(Icons.water_drop, color: Color(0xFF0288D1)),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  "$totalItems ${totalItems > 1 ? 'items' : 'item'} in cart",
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CartScreen()),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    "View Cart",
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF00875A),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    color: Color(0xFF00875A),
-                    size: 12,
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );

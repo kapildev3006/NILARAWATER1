@@ -27,12 +27,22 @@ export default function CategoryDetailModal({ isOpen, onClose, category, onEditC
 
   if (!isOpen || !category) return null;
 
-  // Mock product filtering for demonstration
-  let displayProducts = [];
+  const categoryProducts = Array.isArray(category.categoryProducts) ? category.categoryProducts : [];
+  let displayProducts = categoryProducts;
   if (activeSubcategory) {
-    displayProducts = [].slice(0, 3); // Just show a subset for subcategory
-  } else {
-    displayProducts = [].slice(0, 5); // Just show a subset for category
+    const subLower = activeSubcategory.toLowerCase();
+    const compactSub = subLower.replace(/\s+/g, '');
+    const parts = subLower.split(/[&,|]/).map(s => s.trim()).filter(Boolean);
+    displayProducts = categoryProducts.filter((prod) => {
+      const nameLower = (prod.name || '').toLowerCase();
+      const variantLower = (prod.variant || '').toLowerCase();
+      const compactText = `${nameLower}${variantLower}`.replace(/\s+/g, '');
+      if (compactText.includes(compactSub)) return true;
+      return parts.some(part => {
+        const words = part.split(/\s+/).filter(w => w && !['can', 'jar', 'bottle', 'fresh'].includes(w));
+        return words.length > 0 && words.every(w => nameLower.includes(w) || variantLower.includes(w));
+      });
+    });
   }
 
   const handleBack = () => {
@@ -247,24 +257,32 @@ export default function CategoryDetailModal({ isOpen, onClose, category, onEditC
             </div>
           ) : view === "products" ? (
             <div className="space-y-3">
-              {displayProducts.map((prod, idx) => (
+              {displayProducts.length === 0 ? (
+                <div className="py-10 text-center text-slate-400 font-medium text-sm">No products found in this category</div>
+              ) : displayProducts.map((prod, idx) => (
                 <div 
-                  key={idx} 
+                  key={prod.id || idx} 
                   onClick={() => setSelectedProduct(prod)}
                   className="cursor-pointer flex items-center justify-between p-4 bg-white border border-slate-100 rounded-xl hover:border-purple-200 hover:shadow-md transition-all group"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-xl flex-shrink-0 group-hover:scale-110 transition-transform">
-                      {prod.image}
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-xl flex-shrink-0 overflow-hidden group-hover:scale-110 transition-transform">
+                      {prod.image?.startsWith("http") || prod.image?.startsWith("/") ? (
+                        <img src={prod.image} alt={prod.name} className="w-full h-full object-cover" />
+                      ) : (
+                        prod.image || "📦"
+                      )}
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-slate-800 group-hover:text-purple-700 transition-colors">{prod.name}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">{prod.variant}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{prod.variant} • {prod.sku}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-black text-slate-800">₹{prod.price}</p>
-                    <p className="text-[10px] font-bold text-green-600 mt-0.5">{prod.stockStatus}</p>
+                    <p className={`text-[10px] font-bold mt-0.5 ${prod.status === "Active" ? "text-green-600" : "text-red-500"}`}>
+                      {prod.status === "Active" ? prod.stockStatus : "Inactive"}
+                    </p>
                   </div>
                 </div>
               ))}

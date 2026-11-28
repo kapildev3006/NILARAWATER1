@@ -1,14 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'main_navigation_screen.dart';
-import '../services/cart_service.dart';
+import '../services/order_service.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
-  const OrderTrackingScreen({Key? key}) : super(key: key);
+  final Order? order;
+  const OrderTrackingScreen({Key? key, this.order}) : super(key: key);
 
   @override
   State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
@@ -64,9 +66,60 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
   }
 
+  Future<void> _callPartner(String? phone) async {
+    if (phone == null || phone.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Delivery partner phone number is not available yet.')),
+      );
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone.trim());
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ValueListenableBuilder<List<Order>>(
+      valueListenable: OrderService().orders,
+      builder: (context, orders, _) {
+        Order? liveOrder;
+        if (widget.order != null) {
+          for (final o in orders) {
+            if (o.id == widget.order!.id) {
+              liveOrder = o;
+              break;
+            }
+          }
+          liveOrder ??= widget.order;
+        } else {
+          for (final o in orders) {
+            if (o.isActive) {
+              liveOrder = o;
+              break;
+            }
+          }
+        }
+
+        final headerTitle = liveOrder?.liveTitle ?? "Order Tracking";
+        final headerSubtitle = liveOrder != null
+            ? "#${liveOrder.orderNumber} • ${liveOrder.liveSubtitle}"
+            : "Checking live order status...";
+        final partnerName = liveOrder?.deliveryPartnerName?.trim();
+        final hasPartner = partnerName != null && partnerName.isNotEmpty;
+        final vehicleInfo = [
+          liveOrder?.vehicleType,
+          liveOrder?.vehicleNumber,
+        ].where((e) => e != null && e.trim().isNotEmpty).join(' • ');
+        final customerPoint = (liveOrder?.customerLat != null &&
+                liveOrder?.customerLng != null &&
+                liveOrder!.customerLat != 0 &&
+                liveOrder.customerLng != 0)
+            ? LatLng(liveOrder.customerLat!, liveOrder.customerLng!)
+            : _homeLocation;
+
+        return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       appBar: AppBar(
         backgroundColor: const Color(0xFF388E3C), // Dark green
@@ -74,20 +127,21 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
-            // Clear cart since order is placed
-            CartService().items.value = {};
-            // Go back to home screen and clear navigation stack
-            Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
-              (route) => false,
-            );
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
+                (route) => false,
+              );
+            }
           },
         ),
         title: Column(
           children: [
             Text(
-              "Order is on the way",
+              headerTitle,
               style: GoogleFonts.outfit(
                 color: Colors.white.withOpacity(0.9),
                 fontSize: 12,
@@ -95,11 +149,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             ),
             const SizedBox(height: 2),
             Text(
-              "Arriving in 4 minutes",
+              headerSubtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.outfit(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
-                fontSize: 18,
+                fontSize: 15,
               ),
             ),
           ],
@@ -114,10 +170,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               width: double.infinity,
               height: 250,
               child: FlutterMap(
-                options: const MapOptions(
-                  initialCenter: LatLng(28.7041, 77.1025), // Mock Delhi location
+                options: MapOptions(
+                  initialCenter: customerPoint,
                   initialZoom: 15.0,
-                  interactionOptions: InteractionOptions(flags: InteractiveFlag.all),
+                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
                 ),
                 children: [
                   TileLayer(
@@ -128,7 +184,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     polylines: [
                       Polyline(
                         points: _routePoints.isEmpty 
-                            ? [_storeLocation, _homeLocation] 
+                            ? [_storeLocation, customerPoint] 
                             : _routePoints,
                         color: Colors.blue.shade600,
                         strokeWidth: 4.0,
@@ -150,7 +206,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         ),
                       ),
                       Marker(
-                        point: _homeLocation,
+                        point: customerPoint,
                         width: 40,
                         height: 40,
                         child: const Icon(Icons.location_on, color: Colors.red, size: 40),
@@ -165,60 +221,62 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               padding: const EdgeInsets.all(12.0),
               child: Column(
                 children: [
-                  // Priority Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.shade400, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            shape: BoxShape.circle,
+                  // Live Order Summary Card
+                  if (liveOrder != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
                           ),
-                          child: Icon(Icons.health_and_safety, color: Colors.grey.shade700),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "We've prioritised your order!",
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "We noticed your order is from a hospital. Sending you and your dear ones our warmest wishes 🙏",
-                                style: GoogleFonts.outfit(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.inventory_2_outlined, color: Colors.green.shade700),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Order #${liveOrder.orderNumber}",
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "${liveOrder.itemsSummary} • ₹${liveOrder.total.toStringAsFixed(0)}",
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
+                  ],
 
                   // Delivery Partner Card
                   Container(
@@ -229,7 +287,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -242,27 +300,60 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           children: [
                             CircleAvatar(
                               radius: 24,
-                              backgroundColor: Colors.yellow.shade100,
-                              child: Icon(Icons.person, color: Colors.brown.shade700, size: 30),
+                              backgroundColor: hasPartner ? Colors.green.shade50 : Colors.blue.shade50,
+                              backgroundImage: (liveOrder?.deliveryPartnerPhoto != null &&
+                                      liveOrder!.deliveryPartnerPhoto!.startsWith('http'))
+                                  ? NetworkImage(liveOrder.deliveryPartnerPhoto!)
+                                  : null,
+                              child: (liveOrder?.deliveryPartnerPhoto == null ||
+                                      !liveOrder!.deliveryPartnerPhoto!.startsWith('http'))
+                                  ? Icon(
+                                      hasPartner ? Icons.person : Icons.delivery_dining,
+                                      color: hasPartner ? Colors.green.shade700 : Colors.blue.shade700,
+                                      size: 28,
+                                    )
+                                  : null,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: Text(
-                                "I'm Devilal, your delivery partner",
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    hasPartner
+                                        ? "I'm $partnerName, your delivery partner"
+                                        : "Finding your delivery partner...",
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15.5,
+                                    ),
+                                  ),
+                                  if (hasPartner && vehicleInfo.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      vehicleInfo,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.grey.shade200),
+                            if (hasPartner)
+                              InkWell(
+                                onTap: () => _callPartner(liveOrder?.deliveryPartnerPhone),
+                                borderRadius: BorderRadius.circular(24),
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.grey.shade200),
+                                  ),
+                                  child: const Icon(Icons.phone, color: Colors.green, size: 20),
+                                ),
                               ),
-                              child: const Icon(Icons.phone, color: Colors.green, size: 20),
-                            )
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -274,7 +365,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            "I have picked up your order, and I am on the way to your location.",
+                            liveOrder?.liveSubtitle ?? "Preparing your order for dispatch.",
                             style: GoogleFonts.outfit(
                               color: Colors.green.shade700,
                               fontSize: 13,
@@ -339,7 +430,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "Your Blinkit store is only 0.1 km away",
+                                    "Nilara Pure Water Hub",
                                     style: GoogleFonts.outfit(
                                       fontSize: 13,
                                       color: Colors.black87,
@@ -407,6 +498,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 

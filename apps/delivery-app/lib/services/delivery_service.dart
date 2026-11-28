@@ -280,7 +280,7 @@ class DeliveryService {
   }
 
   Future<void> fetchAvailableOrders() async {
-    final token = UserService().token.value;
+    final token = await UserService().getFreshToken();
     if (token == null) return;
 
     try {
@@ -330,7 +330,7 @@ class DeliveryService {
   }
 
   Future<bool> acceptOrder(String orderId) async {
-    final token = UserService().token.value;
+    final token = await UserService().getFreshToken();
     if (token == null) return false;
 
     try {

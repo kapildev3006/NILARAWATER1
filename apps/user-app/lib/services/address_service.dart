@@ -108,7 +108,16 @@ class AddressService {
   final ValueNotifier<List<Address>> addresses = ValueNotifier([]);
 
   AddressService._internal() {
-    fetchAddresses();
+    FirebaseAuth.instance.authStateChanges().listen((User? user) {
+      if (user != null) {
+        fetchAddresses();
+      } else {
+        addresses.value = [];
+      }
+    });
+    if (FirebaseAuth.instance.currentUser != null) {
+      fetchAddresses();
+    }
   }
 
   Future<String?> _getToken() async {

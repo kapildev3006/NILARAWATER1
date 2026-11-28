@@ -20,20 +20,63 @@ export default function CategoriesPage() {
   const [categoryToEdit, setCategoryToEdit] = useState(null);
 
   const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const mapBackendCategory = (c) => ({
-    id: c._id,
-    name: c.name,
-    description: c.bannerTitle || "No description",
-    status: c.isActive ? "Active" : "Inactive",
-    products: 0, // Mock for now, could be fetched
-    inventory: 0,
-    subcategories: c.subcategories || [],
-    iconName: c.iconName || "",
-    updatedDate: new Date(c.updatedAt || Date.now()).toLocaleDateString(),
-    image: c.imageUrl
-  });
+  const mapBackendProduct = (p) => {
+    const v = p.variants?.[0] || {};
+    const catObj = typeof p.category === 'object' ? p.category : null;
+    const catName = catObj?.name || (typeof p.category === 'string' ? p.category : 'Uncategorized');
+    const stockQty = (p.variants || []).reduce((sum, vr) => sum + (vr.stockQuantity || 0), 0);
+    const invValue = (p.variants || []).reduce(
+      (sum, vr) => sum + (((vr.discountPricePaise || vr.pricePaise || 0) / 100) * (vr.stockQuantity || 0)),
+      0
+    );
+    return {
+      id: p._id,
+      name: p.name,
+      variant: `${v.weightOrVolume || ''} ${v.unit || ''}`.trim(),
+      sku: v.sku || '',
+      categoryId: catObj?._id || (typeof p.category === 'string' ? p.category : null),
+      category: catName || 'Uncategorized',
+      price: (v.discountPricePaise || v.pricePaise || 0) / 100,
+      mrp: (v.pricePaise || 0) / 100,
+      stock: stockQty,
+      inventoryValue: invValue,
+      stockStatus: stockQty > 0 ? "In Stock" : "Out of Stock",
+      status: p.isActive ? "Active" : "Inactive",
+      updatedDate: new Date(p.updatedAt || Date.now()).toLocaleDateString(),
+      updatedTime: new Date(p.updatedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      image: p.images && p.images.length > 0 ? p.images[0] : null,
+      images: p.images || [],
+      description: p.description || ""
+    };
+  };
+
+  const mapBackendCategory = (c, mappedProducts = []) => {
+    const catProducts = mappedProducts.filter(
+      (p) => p.categoryId === c._id || p.category?.toLowerCase() === c.name?.toLowerCase()
+    );
+    const totalInventory = catProducts.reduce((sum, p) => sum + (p.inventoryValue || 0), 0);
+    const createdOrUpdated = new Date(c.createdAt || c.updatedAt || Date.now());
+    return {
+      id: c._id,
+      name: c.name,
+      description: c.bannerTitle || "No description",
+      status: c.isActive ? "Active" : "Inactive",
+      statusColor: c.isActive ? "green" : "slate",
+      products: catProducts.length,
+      categoryProducts: catProducts,
+      inventory: Math.round(totalInventory),
+      value: Math.round(totalInventory).toLocaleString('en-IN'),
+      subcategories: c.subcategories || [],
+      iconName: c.iconName || "",
+      addedDate: createdOrUpdated.toLocaleDateString(),
+      addedTime: createdOrUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      updatedDate: new Date(c.updatedAt || Date.now()).toLocaleDateString(),
+      image: c.imageUrl
+    };
+  };
 
   const fetchCategories = async (silent = false) => {
     try {
@@ -41,9 +84,14 @@ export default function CategoriesPage() {
         setIsLoading(true);
       }
       const { fetchWithAuth } = await import('@/lib/api');
-      const res = await fetchWithAuth('/categories?all=true');
-      const mapped = (res.data || []).map(mapBackendCategory);
-      setCategories(mapped);
+      const [catRes, prodRes] = await Promise.all([
+        fetchWithAuth('/categories?all=true'),
+        fetchWithAuth('/products?all=true&limit=100'),
+      ]);
+      const mappedProducts = (prodRes.data || []).map(mapBackendProduct);
+      setProducts(mappedProducts);
+      const mappedCategories = (catRes.data || []).map((c) => mapBackendCategory(c, mappedProducts));
+      setCategories(mappedCategories);
     } catch (err) {
       console.error("Failed to fetch categories:", err);
     } finally {
@@ -57,7 +105,7 @@ export default function CategoriesPage() {
       fetchCategories(true);
       return;
     }
-    const mapped = mapBackendCategory(savedCategory);
+    const mapped = mapBackendCategory(savedCategory, products);
     if (isEditing) {
       setCategories(prev => prev.map(c => c.id === mapped.id ? { ...c, ...mapped } : c));
     } else {
@@ -69,9 +117,9 @@ export default function CategoriesPage() {
     fetchCategories();
   }, []);
 
-  const handleRowClick = (category) => {
+  const handleRowClick = (category, viewMode = "overview") => {
     setSelectedCategory(category);
-    setInitialView("overview");
+    setInitialView(viewMode);
     setInitialSub(null);
     setIsDetailModalOpen(true);
   };
@@ -133,6 +181,8 @@ export default function CategoriesPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         filter={modalFilter}
+        categories={categories}
+        products={products}
         onRowClick={handleRowClick}
         onSubcategoryClick={handleSubcategoryClick}
       />

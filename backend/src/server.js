@@ -114,9 +114,9 @@ app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 
-// Health check (no auth required)
+// Health check (no authentication required)
 app.get('/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'Server is healthy', requestId: req.requestId });
+  res.status(200).send('OK');
 });
 
 // 404 Handler
@@ -151,7 +151,7 @@ module.exports = app;
 
 
 
- 
- 
- 
- 
+
+
+
+

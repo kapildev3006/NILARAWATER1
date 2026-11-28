@@ -19,12 +19,13 @@ export default function CategoriesKPI({ categories = [], modalFilter, setModalFi
   const total = categories.length;
   const active = categories.filter(c => c.status === "Active").length;
   const subcats = categories.reduce((acc, c) => acc + (typeof c.subcategories === 'number' ? c.subcategories : (c.subcategories?.length || 0)), 0);
+  const emptyCount = categories.filter(c => (c.products || 0) === 0).length;
 
   const categoriesKPIs = [
     { id: "total", label: "Total Categories", value: total.toString(), trend: "+2 this month", trendUp: true, icon: "folder", color: "teal" },
     { id: "active", label: "Active Categories", value: active.toString(), trend: `${total - active} hidden`, trendUp: null, icon: "box", color: "blue" },
     { id: "subcategories", label: "Subcategories", value: subcats.toString(), trend: "+5 this week", trendUp: true, icon: "package", color: "orange" },
-    { id: "empty", label: "Empty Categories", value: "0", trend: "Needs products", trendUp: false, icon: "alert", color: "red" }
+    { id: "empty", label: "Empty Categories", value: emptyCount.toString(), trend: "Needs products", trendUp: emptyCount === 0, icon: "alert", color: "red" }
   ];
 
   return (

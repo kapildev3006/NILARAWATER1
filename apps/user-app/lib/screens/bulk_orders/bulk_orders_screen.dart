@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/active_order_bar.dart';
 import 'bulk_20l_jar_screen.dart';
 import 'bulk_carton_screen.dart';
 
@@ -10,6 +11,10 @@ class BulkOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(80), // Taller app bar for subtitle
         child: AppBar(

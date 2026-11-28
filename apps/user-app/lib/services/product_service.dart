@@ -4,7 +4,7 @@ import '../models/product_model.dart';
 import 'settings_service.dart';
 
 class ProductService {
-  static String get baseUrl => SettingsService.activeBaseUrl;
+  static String get baseUrl => SettingsService.baseUrl;
 
   Future<List<ProductModel>> getProducts() async {
     final urlsToTry = <String>{

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../utils/constants.dart';
 import '../services/order_service.dart';
+import '../widgets/active_order_bar.dart';
 import 'write_review_screen.dart';
 
 class OrderDetailsScreen extends StatefulWidget {
@@ -64,6 +65,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: ActiveOrderBar(margin: EdgeInsets.fromLTRB(16, 4, 16, 12)),
+      ),
       appBar: AppBar(
         title: Text("Order Details", style: GoogleFonts.outfit(color: Colors.black87, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,

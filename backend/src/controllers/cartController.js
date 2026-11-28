@@ -1,10 +1,16 @@
 const Cart = require('../models/Cart');
+const { resolveAuthUserId } = require('../utils/resolveAuthUser');
 
 exports.getCart = async (req, res) => {
   try {
-    let cart = await Cart.findOne({ user: req.auth.userId });
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User authentication required' });
+    }
+
+    let cart = await Cart.findOne({ user: userId });
     if (!cart) {
-      cart = new Cart({ user: req.auth.userId, items: [] });
+      cart = new Cart({ user: userId, items: [] });
       await cart.save();
     }
     res.status(200).json({ success: true, data: cart });
@@ -16,11 +22,16 @@ exports.getCart = async (req, res) => {
 
 exports.syncCart = async (req, res) => {
   try {
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User authentication required' });
+    }
+
     const { items } = req.body;
-    let cart = await Cart.findOne({ user: req.auth.userId });
+    let cart = await Cart.findOne({ user: userId });
     
     if (!cart) {
-      cart = new Cart({ user: req.auth.userId, items: items || [] });
+      cart = new Cart({ user: userId, items: items || [] });
     } else {
       cart.items = items || [];
     }
@@ -35,15 +46,20 @@ exports.syncCart = async (req, res) => {
 
 exports.addItem = async (req, res) => {
   try {
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User authentication required' });
+    }
+
     const { productId, variantId, title, imagePath, price, originalPrice, unit } = req.body;
     
     if (!productId || !variantId || !title || !imagePath || !price) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
 
-    let cart = await Cart.findOne({ user: req.auth.userId });
+    let cart = await Cart.findOne({ user: userId });
     if (!cart) {
-      cart = new Cart({ user: req.auth.userId, items: [] });
+      cart = new Cart({ user: userId, items: [] });
     }
 
     const existingItemIndex = cart.items.findIndex(
@@ -75,9 +91,14 @@ exports.addItem = async (req, res) => {
 
 exports.removeItem = async (req, res) => {
   try {
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User authentication required' });
+    }
+
     const { productId, variantId } = req.params;
     
-    let cart = await Cart.findOne({ user: req.auth.userId });
+    let cart = await Cart.findOne({ user: userId });
     if (!cart) {
       return res.status(404).json({ success: false, message: 'Cart not found' });
     }
@@ -104,7 +125,12 @@ exports.removeItem = async (req, res) => {
 
 exports.clearCart = async (req, res) => {
   try {
-    let cart = await Cart.findOne({ user: req.auth.userId });
+    const userId = await resolveAuthUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User authentication required' });
+    }
+
+    let cart = await Cart.findOne({ user: userId });
     if (cart) {
       cart.items = [];
       await cart.save();

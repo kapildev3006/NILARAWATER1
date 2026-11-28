@@ -155,7 +155,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> with TickerPr
       }
 
       final products = await _productService.getProducts();
-      _waterProducts = products.where((p) => p.categorySlug == 'water').toList();
+      _waterProducts = products.where((p) => p.matchesCategory('water')).toList();
       if (_waterProducts.isEmpty) {
         _waterProducts = [
           ProductModel(

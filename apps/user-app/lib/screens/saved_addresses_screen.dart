@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/address_service.dart';
+import '../widgets/active_order_bar.dart';
 import 'add_edit_address_screen.dart';
 class SavedAddressesScreen extends StatelessWidget {
   const SavedAddressesScreen({super.key});
@@ -145,6 +146,7 @@ class SavedAddressesScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ActiveOrderBar(margin: EdgeInsets.only(bottom: 12)),
             OutlinedButton.icon(
               onPressed: () {
                 Navigator.push(

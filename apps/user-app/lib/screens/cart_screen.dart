@@ -194,12 +194,17 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   void _showAddressBottomSheet(BuildContext context, double totalAmount) {
-    String selectedAddressId = AddressService()
-        .addresses
-        .value
-        .firstWhere((a) => a.isDefault,
-            orElse: () => AddressService().addresses.value.first)
-        .id;
+    final currentAddresses = AddressService().addresses.value;
+    String? selectedAddressId = currentAddresses.isEmpty
+        ? null
+        : currentAddresses
+            .firstWhere((a) => a.isDefault, orElse: () => currentAddresses.first)
+            .id;
+
+    if (currentAddresses.isEmpty) {
+      AddressService().fetchAddresses();
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -228,6 +233,25 @@ class _CartScreenState extends State<CartScreen> {
                   ValueListenableBuilder<List<Address>>(
                     valueListenable: AddressService().addresses,
                     builder: (context, addresses, child) {
+                      if (addresses.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            "No saved addresses found. Please add a delivery address to continue.",
+                            style: GoogleFonts.outfit(
+                                color: Colors.grey.shade600, fontSize: 13),
+                          ),
+                        );
+                      }
+
+                      if (selectedAddressId == null ||
+                          !addresses.any((a) => a.id == selectedAddressId)) {
+                        selectedAddressId = addresses
+                            .firstWhere((a) => a.isDefault,
+                                orElse: () => addresses.first)
+                            .id;
+                      }
+
                       return Column(
                         children: addresses.map((address) {
                           final isSelected = selectedAddressId == address.id;
@@ -319,36 +343,54 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) =>
-                                  PaymentScreen(
-                                    totalAmount: totalAmount,
-                                    deliveryAddressId: selectedAddressId,
-                                    deliveryTimePref: _deliveryTimePref,
-                                  )),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6FB353),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                          "PAY ₹${totalAmount.toStringAsFixed(0)}",
-                          style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16)),
-                    ),
+                  ValueListenableBuilder<List<Address>>(
+                    valueListenable: AddressService().addresses,
+                    builder: (context, addresses, _) {
+                      final activeAddressId = selectedAddressId ??
+                          (addresses.isNotEmpty
+                              ? addresses
+                                  .firstWhere((a) => a.isDefault,
+                                      orElse: () => addresses.first)
+                                  .id
+                              : null);
+                      return SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: activeAddressId == null
+                              ? null
+                              : () {
+                                  Navigator.pop(context);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (context) => PaymentScreen(
+                                              totalAmount: totalAmount,
+                                              deliveryAddressId:
+                                                  activeAddressId,
+                                              deliveryTimePref:
+                                                  _deliveryTimePref,
+                                            )),
+                                  );
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF6FB353),
+                            disabledBackgroundColor: Colors.grey.shade300,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8)),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                              activeAddressId == null
+                                  ? "ADD AN ADDRESS TO CONTINUE"
+                                  : "PAY ₹${totalAmount.toStringAsFixed(0)}",
+                              style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16)),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -357,6 +399,13 @@ class _CartScreenState extends State<CartScreen> {
         );
       },
     );
+  }
+
+  ImageProvider _resolveImageProvider(String path) {
+    if (path.startsWith('http')) {
+      return NetworkImage(path);
+    }
+    return AssetImage(path);
   }
 
   Widget _buildWhiteCard({required Widget child, Color? color}) {
@@ -515,8 +564,9 @@ class _CartScreenState extends State<CartScreen> {
                             color: Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(8),
                             image: DecorationImage(
-                              image: AssetImage(applicableGift['image'] ??
-                                  'assets/images/qb4.jpg'),
+                              image: _resolveImageProvider(
+                                  applicableGift['image'] ??
+                                      'assets/images/qb4.jpg'),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -702,7 +752,8 @@ class _CartScreenState extends State<CartScreen> {
               color: const Color(0xFFF4F6F9),
               borderRadius: BorderRadius.circular(8),
               image: DecorationImage(
-                image: AssetImage(gift['image'] ?? 'assets/images/qb4.jpg'),
+                image: _resolveImageProvider(
+                    gift['image'] ?? 'assets/images/qb4.jpg'),
                 fit: BoxFit.cover,
               ),
             ),
@@ -783,7 +834,7 @@ class _CartScreenState extends State<CartScreen> {
               color: const Color(0xFFF4F6F9),
               borderRadius: BorderRadius.circular(8),
               image: DecorationImage(
-                image: AssetImage(item.imagePath),
+                image: _resolveImageProvider(item.imagePath),
                 fit: BoxFit.cover,
               ),
             ),

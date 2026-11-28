@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
-import '../utils/constants.dart';
 import '../services/settings_service.dart';
 import '../services/order_service.dart';
 import '../screens/chat_screen.dart';
@@ -143,9 +142,7 @@ class _CreateTicketDialogState extends State<CreateTicketDialog> {
 
     final token = await user.getIdToken();
 
-    final baseUrl = SettingsService.activeBaseUrl.isNotEmpty
-        ? SettingsService.activeBaseUrl
-        : '${Constants.baseUrl}/api/v1';
+    final baseUrl = SettingsService.baseUrl;
 
     String finalSubject = subject;
     if (_selectedOrderNumber != null && !finalSubject.contains(_selectedOrderNumber!)) {

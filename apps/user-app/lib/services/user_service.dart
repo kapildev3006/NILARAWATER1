@@ -73,7 +73,7 @@ class UserService {
         try {
           final token = await user.getIdToken();
           final response = await http.post(
-            Uri.parse('${SettingsService.activeBaseUrl}/auth/sync'),
+            Uri.parse('${SettingsService.baseUrl}/auth/sync'),
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',
